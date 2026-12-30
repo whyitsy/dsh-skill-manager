@@ -24,7 +24,7 @@ English | [简体中文](README.zh.md)
 - Install scope: global, workspace, or project.
 - View skills at runtime and remove managed or file-backed user skills; built-in and plugin-provided skills stay read-only.
 - Choose which skills are injected into each workspace and each session.
-- Organize skills in a drag-and-drop tree: create and rename groups, nest skills, reorder nodes at the same level, collapse nodes, and restore the default tag-based grouping.
+- Organize skills in a drag-and-drop tree: create and rename groups, nest skills, reorder nodes at the same level (a horizontal bar marks the insertion point), collapse nodes, and restore the default tag-based grouping.
 - Left sidebar entry `技能skill` and a composer control showing `技能 N/M` for the current session.
 
 ## Install

@@ -115,7 +115,7 @@ window.__ModuleLoader__.load({
       gitRefPlaceholder: 'main / v1.2.0 / full commit',
       gitSubdirPlaceholder: 'skills or packs/my-skill',
       sourceGitHint: 'The repository is cloned to a temporary directory, inspected, then copied into the managed library. Relative subdirectories cannot escape the repository.',
-      treeHint: 'Drag a group or skill onto the middle of another node to make it a child; drag it onto the upper or lower area of a node to move it at the same level (upper and lower edges behave the same, and the direction is chosen automatically); drop on the root strip to move it to the top level.',
+      treeHint: 'Drag a group or skill onto the middle of another node to make it a child; drag it onto the upper or lower area to move it at the same level (a horizontal bar shows the insertion point; upper and lower edges behave the same and the direction is chosen automatically); drop on the root strip to move it to the top level.',
       newGroup: 'New group',
       newSubgroup: 'Add subgroup',
       renameGroup: 'Rename',
@@ -241,7 +241,7 @@ window.__ModuleLoader__.load({
       gitRefPlaceholder: 'main / v1.2.0 / 完整 commit',
       gitSubdirPlaceholder: 'skills 或 packs/my-skill',
       sourceGitHint: '仓库会先克隆到临时目录，检查后再复制到托管库；相对子目录不能逃逸出仓库。',
-      treeHint: '把分组或技能拖到另一个节点的中间可设为子节点；拖到节点上方或下方区域可在同层级移动（不区分上下边缘，方向按当前位置自动选择）；拖到顶部“根级”区域可移到顶层。',
+      treeHint: '把分组或技能拖到另一个节点的中间可设为子节点；拖到节点上方或下方区域可在同层级移动（横条表示插入位置；不区分上下边缘，方向按当前位置自动选择）；拖到顶部“根级”区域可移到顶层。',
       newGroup: '新建分组',
       newSubgroup: '添加子分组',
       renameGroup: '重命名',
@@ -318,10 +318,13 @@ window.__ModuleLoader__.load({
 .skm-count { color:var(--dsw-alias-label-secondary); font-size:12px; }
 .skm-tree { display:flex; flex-direction:column; gap:2px; }
 .skm-tree-node { min-width:0; }
-.skm-tree-row { display:flex; align-items:flex-start; gap:6px; padding:4px 6px; border-radius:6px; border:1px solid transparent; }
+.skm-tree-row { position:relative; display:flex; align-items:flex-start; gap:6px; padding:4px 6px; border-radius:6px; border:1px solid transparent; }
 .skm-tree-row:hover { background:var(--dsw-alias-bg-hover); }
 .skm-tree-row.drag-over { border-color:var(--dsw-alias-brand-primary); background:var(--dsw-alias-bg-hover); }
-.skm-tree-row.drop-sibling { border-color:var(--dsw-alias-brand-primary); border-style:dashed; background:var(--dsw-alias-bg-hover); }
+.skm-tree-row.drop-before::before,
+.skm-tree-row.drop-after::after { content:''; position:absolute; left:2px; right:2px; height:3px; border-radius:999px; background:var(--dsw-alias-brand-primary); pointer-events:none; z-index:2; }
+.skm-tree-row.drop-before::before { top:-2px; }
+.skm-tree-row.drop-after::after { bottom:-2px; }
 .skm-tree-group-row { background:var(--dsw-alias-bg-base); border-color:var(--dsw-alias-border-l1); font-weight:600; margin-top:6px; }
 .skm-tree-children { margin-left:18px; padding-left:10px; border-left:1px solid var(--dsw-alias-border-l1); }
 .skm-drag-handle { flex:none; width:18px; height:20px; display:inline-flex; align-items:center; justify-content:center; color:var(--dsw-alias-label-secondary); cursor:grab; user-select:none; }
@@ -612,6 +615,7 @@ window.__ModuleLoader__.load({
     }) {
       const [dragOver, setDragOver] = useState(null)
       const [dropPos, setDropPos] = useState(null)
+      const [dropSide, setDropSide] = useState(null)
       const [dragging, setDragging] = useState(null)
       const [localCollapsed, setLocalCollapsed] = useState(() => new Set())
       const [nameDialog, setNameDialog] = useState(null)
@@ -796,6 +800,20 @@ window.__ModuleLoader__.load({
         || event.dataTransfer.getData('text/plain')
         || dragging
 
+      const insertionSideFor = (sourceId, targetId) => {
+        if (sourceId === null || sourceId === undefined || targetId === null || targetId === undefined) return null
+        if (sourceId === targetId) return null
+        if (sourceId.startsWith(GROUP_PREFIX) && treeParentOf(tree, targetId)?.startsWith(SKILL_PREFIX)) return null
+        const oldParent = treeParentOf(tree, sourceId)
+        const newParent = treeParentOf(tree, targetId)
+        if (oldParent !== newParent) return 'before'
+        const list = tree.orders?.[oldParent ?? 'root'] ?? []
+        const oldIndex = list.indexOf(sourceId)
+        const targetIndex = list.indexOf(targetId)
+        if (oldIndex === -1 || targetIndex === -1) return 'before'
+        return oldIndex < targetIndex ? 'after' : 'before'
+      }
+
       const dragSourceProps = (nodeId) => ({
         draggable: true,
         onDragStart: (event) => {
@@ -809,6 +827,7 @@ window.__ModuleLoader__.load({
           setDragging(null)
           setDragOver(null)
           setDropPos(null)
+          setDropSide(null)
         },
       })
 
@@ -817,8 +836,11 @@ window.__ModuleLoader__.load({
           event.preventDefault()
           event.stopPropagation()
           event.dataTransfer.dropEffect = 'move'
+          const source = dragSourceOf(event)
+          const position = dropPositionOf(event)
           setDragOver(nodeId)
-          setDropPos(dropPositionOf(event))
+          setDropPos(position)
+          setDropSide(position === 'sibling' ? insertionSideFor(source, nodeId) : null)
         },
         onDrop: (event) => {
           event.preventDefault()
@@ -827,6 +849,7 @@ window.__ModuleLoader__.load({
           const source = dragSourceOf(event)
           setDragOver(null)
           setDropPos(null)
+          setDropSide(null)
           setDragging(null)
           if (source) moveNode(source, nodeId, position)
         },
@@ -837,7 +860,9 @@ window.__ModuleLoader__.load({
         const nextSeen = new Set(seen)
         nextSeen.add(node.id)
         const dropClass = dragOver === node.id
-          ? (dropPos === 'sibling' ? 'drop-sibling' : 'drag-over')
+          ? (dropPos === 'sibling'
+              ? (dropSide === 'after' ? 'drop-after' : dropSide === 'before' ? 'drop-before' : 'drag-over')
+              : 'drag-over')
           : ''
         const rowClass = `skm-tree-row ${node.kind === 'group' ? 'skm-tree-group-row' : ''} ${dropClass}`
         if (node.kind === 'group') {
@@ -932,12 +957,14 @@ window.__ModuleLoader__.load({
           event.dataTransfer.dropEffect = 'move'
           setDragOver('__root__')
           setDropPos('inside')
+          setDropSide(null)
         },
         onDrop: (event) => {
           event.preventDefault()
           const source = dragSourceOf(event)
           setDragOver(null)
           setDropPos(null)
+          setDropSide(null)
           setDragging(null)
           if (source) moveNode(source, null, 'inside')
         },
