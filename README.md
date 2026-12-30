@@ -29,19 +29,25 @@ English | [简体中文](README.zh.md)
 
 ## Install
 
-From DSH Web: open **Plugins → Add plugin** and choose the GitHub source:
+From DSH Web: open **Plugins → Add plugin** and enter the npm package name:
 
 ```text
-github:whyitsy/dsh-skill-manager
+@kakoyo/dsh-skill-manager
 ```
 
 Or from the CLI:
 
 ```bash
-dsh plugin --profile web add github:whyitsy/dsh-skill-manager
+dsh plugin --profile web add @kakoyo/dsh-skill-manager
 ```
 
-Make sure **Skill manager** is enabled in **Plugins**, then refresh the browser page.
+Make sure **Skill manager** is enabled in **Plugins**, then refresh the browser page. Installing from npm lets DSH check for newer versions in the Plugins page.
+
+The GitHub source is also supported, but its updates are manual:
+
+```text
+github:whyitsy/dsh-skill-manager
+```
 
 Local development:
 

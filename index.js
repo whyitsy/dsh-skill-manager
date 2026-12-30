@@ -19,8 +19,8 @@ import {
 } from './lib/store.js'
 
 const ROUTE = '/api/skill-manager'
-const STATE_KEY = Symbol.for('@local/dsh-skill-manager/hook-state')
-const HOOK_KEY = Symbol.for('@local/dsh-skill-manager/registry-hook')
+const STATE_KEY = Symbol.for('@kakoyo/dsh-skill-manager/hook-state')
+const HOOK_KEY = Symbol.for('@kakoyo/dsh-skill-manager/registry-hook')
 const PROVIDER_NAME = 'skill-manager'
 const MAX_BODY_BYTES = 1024 * 1024
 const execFileAsync = promisify(execFile)

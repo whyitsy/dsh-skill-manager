@@ -37,7 +37,7 @@ test('client module registers its slots without touching browser APIs until appl
   })
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   vm.runInContext(source, context, { filename: 'client.js' })
-  assert.equal(loaded.id, '@whyitsy/dsh-skill-manager')
+  assert.equal(loaded.id, '@kakoyo/dsh-skill-manager')
   const plugin = loaded.factory((id) => {
     if (id === 'react') return React
     if (id === 'react-dom') return ReactDOM

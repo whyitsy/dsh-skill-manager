@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@whyitsy/dsh-skill-manager',
+  id: '@kakoyo/dsh-skill-manager',
   factory(require) {
     const React = require('react')
     const ReactDOM = require('react-dom')

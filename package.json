@@ -1,7 +1,6 @@
 {
-  "name": "@whyitsy/dsh-skill-manager",
+  "name": "@kakoyo/dsh-skill-manager",
   "version": "1.0.3",
-  "private": true,
   "type": "module",
   "description": "Inventory, install, and scope DeepSeek Harness skills at runtime.",
   "license": "MIT",
@@ -24,8 +23,14 @@
   "engines": {
     "dsh": "^0.4.1-alpha.1"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "changeset": "changeset",
+    "changeset:version": "changeset version",
+    "changeset:publish": "changeset publish"
   },
   "exports": {
     ".": "./index.js",
@@ -43,6 +48,7 @@
     "icon.svg",
     "README.md",
     "README.zh.md",
+    "CHANGELOG.md",
     "LICENSE",
     "docs"
   ],
@@ -64,5 +70,8 @@
         "@deepseek-ai/dsh-api-workspace-controller"
       ]
     }
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.2.0"
   }
 }

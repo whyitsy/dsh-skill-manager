@@ -29,19 +29,25 @@
 
 ## 安装
 
-在 DSH Web 中打开 **插件 → 添加插件**，使用 GitHub 来源：
+在 DSH Web 中打开 **插件 → 添加插件**，填写 npm 包名：
 
 ```text
-github:whyitsy/dsh-skill-manager
+@kakoyo/dsh-skill-manager
 ```
 
 或通过命令行：
 
 ```bash
-dsh plugin --profile web add github:whyitsy/dsh-skill-manager
+dsh plugin --profile web add @kakoyo/dsh-skill-manager
 ```
 
-确认 **Skill manager** 已在 **插件** 页面启用，然后刷新浏览器页面。
+确认 **Skill manager** 已在 **插件** 页面启用，然后刷新浏览器页面。通过 npm 安装后，DSH 插件页面会检查更新版本。
+
+也支持 GitHub 来源，但需要手动更新：
+
+```text
+github:whyitsy/dsh-skill-manager
+```
 
 本地开发：
 
