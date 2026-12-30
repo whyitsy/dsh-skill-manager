@@ -4,7 +4,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const ReactDOM = require('react-dom')
     const h = React.createElement
-    const { useCallback, useEffect, useMemo, useRef, useState } = React
+    const { useCallback, useEffect, useMemo, useState } = React
 
     const NS = 'skillManager'
     const PANEL_ID = 'skill-manager'
@@ -116,7 +116,7 @@ window.__ModuleLoader__.load({
       gitRefPlaceholder: 'main / v1.2.0 / full commit',
       gitSubdirPlaceholder: 'skills or packs/my-skill',
       sourceGitHint: 'The repository is cloned to a temporary directory, inspected, then copied into the managed library. Relative subdirectories cannot escape the repository.',
-      treeHint: 'Drag a group or skill onto the upper or lower area to move it at the same level (a horizontal bar shows the insertion point; upper and lower edges behave the same and the direction is chosen automatically). Hold briefly over the middle of another node to make it a child. Drop on the root strip to move it to the top level.',
+      treeHint: 'Drag a group or skill onto the upper area of another node to insert it before, onto the middle to make it a child, or onto the lower area to insert it after (a horizontal bar shows the insertion point). Drop on the root strip to move it to the top level.',
       newGroup: 'New group',
       newSubgroup: 'Add subgroup',
       renameGroup: 'Rename',
@@ -243,7 +243,7 @@ window.__ModuleLoader__.load({
       gitRefPlaceholder: 'main / v1.2.0 / 完整 commit',
       gitSubdirPlaceholder: 'skills 或 packs/my-skill',
       sourceGitHint: '仓库会先克隆到临时目录，检查后再复制到托管库；相对子目录不能逃逸出仓库。',
-      treeHint: '把分组或技能拖到节点上方或下方区域可在同层级移动（横条表示插入位置；不区分上下边缘，方向按当前位置自动选择）；在另一个节点中间稍作停留可设为子节点；拖到顶部“根级”区域可移到顶层。',
+      treeHint: '把分组或技能拖到另一个节点的上部可在其前面插入，拖到中间可设为子节点，拖到下部可在其后面插入（横条表示插入位置）；拖到顶部“根级”区域可移到顶层。',
       newGroup: '新建分组',
       newSubgroup: '添加子分组',
       renameGroup: '重命名',
@@ -617,13 +617,10 @@ window.__ModuleLoader__.load({
     }) {
       const [dragOver, setDragOver] = useState(null)
       const [dropPos, setDropPos] = useState(null)
-      const [dropSide, setDropSide] = useState(null)
       const [dragging, setDragging] = useState(null)
       const [localCollapsed, setLocalCollapsed] = useState(() => new Set())
       const [nameDialog, setNameDialog] = useState(null)
       const [confirmDialog, setConfirmDialog] = useState(null)
-      const dropRef = useRef({ target: null, pos: null, side: null })
-      const insideTimer = useRef(null)
       const collapsed = collapsedProp ?? localCollapsed
       const setCollapsed = setCollapsedProp ?? setLocalCollapsed
       const children = useMemo(() => {
@@ -658,20 +655,6 @@ window.__ModuleLoader__.load({
 
       const save = (groups, placements, orders = tree.orders ?? {}) => {
         void onSave({ groups, placements, orders })
-      }
-
-      const clearInsideTimer = () => {
-        if (insideTimer.current !== null) {
-          clearTimeout(insideTimer.current)
-          insideTimer.current = null
-        }
-      }
-
-      const updateDrop = (target, pos, side) => {
-        dropRef.current = { target, pos, side }
-        setDragOver(target)
-        setDropPos(pos)
-        setDropSide(side)
       }
 
       const toggleCollapsed = (id) => {
@@ -777,20 +760,14 @@ window.__ModuleLoader__.load({
         for (const [key, ids] of Object.entries(tree.orders ?? {})) {
           if (Array.isArray(ids)) orders[key] = [...ids]
         }
-        const oldList = orders[oldKey] ?? []
-        const oldIndex = oldList.indexOf(source)
-        const targetIndexBefore = newKey === oldKey && target !== null ? oldList.indexOf(target) : -1
-        orders[oldKey] = oldList.filter(id => id !== source)
+        orders[oldKey] = (orders[oldKey] ?? []).filter(id => id !== source)
         const list = [...(orders[newKey] ?? [])]
         if (target === null || normalizedPosition === 'inside') {
           list.push(source)
         } else {
           const targetIndex = list.indexOf(target)
           if (targetIndex === -1) list.push(source)
-          else {
-            const insertAfter = newKey === oldKey && oldIndex !== -1 && targetIndexBefore !== -1 && oldIndex < targetIndexBefore
-            list.splice(insertAfter ? targetIndex + 1 : targetIndex, 0, source)
-          }
+          else list.splice(normalizedPosition === 'before' ? targetIndex : targetIndex + 1, 0, source)
         }
         orders[newKey] = list
         if (source.startsWith(GROUP_PREFIX)) {
@@ -811,26 +788,12 @@ window.__ModuleLoader__.load({
       const dropPositionOf = (event) => {
         const rect = event.currentTarget.getBoundingClientRect()
         const ratio = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5
-        return ratio > 0.3 && ratio < 0.7 ? 'inside' : 'sibling'
+        return ratio < 0.3 ? 'before' : ratio > 0.7 ? 'after' : 'inside'
       }
 
       const dragSourceOf = (event) => event.dataTransfer.getData('application/x-skm-node')
         || event.dataTransfer.getData('text/plain')
         || dragging
-
-      const insertionSideFor = (sourceId, targetId) => {
-        if (sourceId === null || sourceId === undefined || targetId === null || targetId === undefined) return null
-        if (sourceId === targetId) return null
-        if (sourceId.startsWith(GROUP_PREFIX) && treeParentOf(tree, targetId)?.startsWith(SKILL_PREFIX)) return null
-        const oldParent = treeParentOf(tree, sourceId)
-        const newParent = treeParentOf(tree, targetId)
-        if (oldParent !== newParent) return 'before'
-        const list = tree.orders?.[oldParent ?? 'root'] ?? []
-        const oldIndex = list.indexOf(sourceId)
-        const targetIndex = list.indexOf(targetId)
-        if (oldIndex === -1 || targetIndex === -1) return 'before'
-        return oldIndex < targetIndex ? 'after' : 'before'
-      }
 
       const dragSourceProps = (nodeId) => ({
         draggable: true,
@@ -839,14 +802,12 @@ window.__ModuleLoader__.load({
           event.dataTransfer.setData('application/x-skm-node', nodeId)
           event.dataTransfer.setData('text/plain', nodeId)
           event.dataTransfer.effectAllowed = 'move'
-          clearInsideTimer()
-          updateDrop(null, null, null)
           setDragging(nodeId)
         },
         onDragEnd: () => {
-          clearInsideTimer()
-          updateDrop(null, null, null)
           setDragging(null)
+          setDragOver(null)
+          setDropPos(null)
         },
       })
 
@@ -855,33 +816,18 @@ window.__ModuleLoader__.load({
           event.preventDefault()
           event.stopPropagation()
           event.dataTransfer.dropEffect = 'move'
-          const source = dragSourceOf(event)
-          const position = dropPositionOf(event)
-          const current = dropRef.current
-          if (position === 'inside') {
-            if (current.target === nodeId && current.pos === 'inside') return
-            if (insideTimer.current !== null && current.target === nodeId) return
-            clearInsideTimer()
-            updateDrop(nodeId, 'sibling', insertionSideFor(source, nodeId))
-            insideTimer.current = setTimeout(() => {
-              insideTimer.current = null
-              if (dropRef.current.target === nodeId) updateDrop(nodeId, 'inside', null)
-            }, 300)
-            return
-          }
-          clearInsideTimer()
-          updateDrop(nodeId, 'sibling', insertionSideFor(source, nodeId))
+          setDragOver(nodeId)
+          setDropPos(dropPositionOf(event))
         },
         onDrop: (event) => {
           event.preventDefault()
           event.stopPropagation()
+          const position = dropPositionOf(event)
           const source = dragSourceOf(event)
-          const current = dropRef.current
-          const mode = current.target === nodeId && current.pos === 'inside' ? 'inside' : 'sibling'
-          clearInsideTimer()
-          updateDrop(null, null, null)
+          setDragOver(null)
+          setDropPos(null)
           setDragging(null)
-          if (source) moveNode(source, nodeId, mode)
+          if (source) moveNode(source, nodeId, position)
         },
       })
 
@@ -890,9 +836,7 @@ window.__ModuleLoader__.load({
         const nextSeen = new Set(seen)
         nextSeen.add(node.id)
         const dropClass = dragOver === node.id
-          ? (dropPos === 'sibling'
-              ? (dropSide === 'after' ? 'drop-after' : dropSide === 'before' ? 'drop-before' : 'drag-over')
-              : 'drag-over')
+          ? (dropPos === 'inside' ? 'drag-over' : dropPos === 'before' ? 'drop-before' : dropPos === 'after' ? 'drop-after' : '')
           : ''
         const rowClass = `skm-tree-row ${node.kind === 'group' ? 'skm-tree-group-row' : ''} ${dropClass}`
         if (node.kind === 'group') {
@@ -985,14 +929,14 @@ window.__ModuleLoader__.load({
         onDragOver: (event) => {
           event.preventDefault()
           event.dataTransfer.dropEffect = 'move'
-          clearInsideTimer()
-          updateDrop('__root__', 'inside', null)
+          setDragOver('__root__')
+          setDropPos('inside')
         },
         onDrop: (event) => {
           event.preventDefault()
           const source = dragSourceOf(event)
-          clearInsideTimer()
-          updateDrop(null, null, null)
+          setDragOver(null)
+          setDropPos(null)
           setDragging(null)
           if (source) moveNode(source, null, 'inside')
         },
