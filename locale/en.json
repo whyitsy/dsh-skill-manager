@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Skill manager",
+    "description": "Adds a Skills sidebar page and a composer control for managing DeepSeek Harness skills at runtime. Install skills from a local directory or Git URL into a managed library with global, workspace, or project scope; inspect and remove managed and file-backed skills; choose which skills are injected into each workspace and session; and organize skills in an editable drag-and-drop group and parent-child tree."
+  }
+}
