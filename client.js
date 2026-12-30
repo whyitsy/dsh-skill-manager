@@ -4,7 +4,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const ReactDOM = require('react-dom')
     const h = React.createElement
-    const { useCallback, useEffect, useMemo, useState } = React
+    const { useCallback, useEffect, useMemo, useRef, useState } = React
 
     const NS = 'skillManager'
     const PANEL_ID = 'skill-manager'
@@ -39,6 +39,7 @@ window.__ModuleLoader__.load({
       modeAll: 'Inject all available skills',
       modeSelected: 'Inject only selected skills',
       applyToWorkspace: 'Save workspace default',
+      applyToWorkspaceHint: 'Saves this selection as the workspace default; new sessions inherit it.',
       otherLibrary: 'Other managed skills',
       readOnly: 'Read-only source',
       managed: 'Managed',
@@ -115,7 +116,7 @@ window.__ModuleLoader__.load({
       gitRefPlaceholder: 'main / v1.2.0 / full commit',
       gitSubdirPlaceholder: 'skills or packs/my-skill',
       sourceGitHint: 'The repository is cloned to a temporary directory, inspected, then copied into the managed library. Relative subdirectories cannot escape the repository.',
-      treeHint: 'Drag a group or skill onto the middle of another node to make it a child; drag it onto the upper or lower area to move it at the same level (a horizontal bar shows the insertion point; upper and lower edges behave the same and the direction is chosen automatically); drop on the root strip to move it to the top level.',
+      treeHint: 'Drag a group or skill onto the upper or lower area to move it at the same level (a horizontal bar shows the insertion point; upper and lower edges behave the same and the direction is chosen automatically). Hold briefly over the middle of another node to make it a child. Drop on the root strip to move it to the top level.',
       newGroup: 'New group',
       newSubgroup: 'Add subgroup',
       renameGroup: 'Rename',
@@ -165,6 +166,7 @@ window.__ModuleLoader__.load({
       modeAll: '注入所有可用技能',
       modeSelected: '仅注入所选技能',
       applyToWorkspace: '保存工作区默认',
+      applyToWorkspaceHint: '保存后作为工作区默认，新建会话会继承此选择。',
       otherLibrary: '其他托管技能',
       readOnly: '只读来源',
       managed: '托管',
@@ -241,7 +243,7 @@ window.__ModuleLoader__.load({
       gitRefPlaceholder: 'main / v1.2.0 / 完整 commit',
       gitSubdirPlaceholder: 'skills 或 packs/my-skill',
       sourceGitHint: '仓库会先克隆到临时目录，检查后再复制到托管库；相对子目录不能逃逸出仓库。',
-      treeHint: '把分组或技能拖到另一个节点的中间可设为子节点；拖到节点上方或下方区域可在同层级移动（横条表示插入位置；不区分上下边缘，方向按当前位置自动选择）；拖到顶部“根级”区域可移到顶层。',
+      treeHint: '把分组或技能拖到节点上方或下方区域可在同层级移动（横条表示插入位置；不区分上下边缘，方向按当前位置自动选择）；在另一个节点中间稍作停留可设为子节点；拖到顶部“根级”区域可移到顶层。',
       newGroup: '新建分组',
       newSubgroup: '添加子分组',
       renameGroup: '重命名',
@@ -620,6 +622,8 @@ window.__ModuleLoader__.load({
       const [localCollapsed, setLocalCollapsed] = useState(() => new Set())
       const [nameDialog, setNameDialog] = useState(null)
       const [confirmDialog, setConfirmDialog] = useState(null)
+      const dropRef = useRef({ target: null, pos: null, side: null })
+      const insideTimer = useRef(null)
       const collapsed = collapsedProp ?? localCollapsed
       const setCollapsed = setCollapsedProp ?? setLocalCollapsed
       const children = useMemo(() => {
@@ -654,6 +658,20 @@ window.__ModuleLoader__.load({
 
       const save = (groups, placements, orders = tree.orders ?? {}) => {
         void onSave({ groups, placements, orders })
+      }
+
+      const clearInsideTimer = () => {
+        if (insideTimer.current !== null) {
+          clearTimeout(insideTimer.current)
+          insideTimer.current = null
+        }
+      }
+
+      const updateDrop = (target, pos, side) => {
+        dropRef.current = { target, pos, side }
+        setDragOver(target)
+        setDropPos(pos)
+        setDropSide(side)
       }
 
       const toggleCollapsed = (id) => {
@@ -821,13 +839,14 @@ window.__ModuleLoader__.load({
           event.dataTransfer.setData('application/x-skm-node', nodeId)
           event.dataTransfer.setData('text/plain', nodeId)
           event.dataTransfer.effectAllowed = 'move'
+          clearInsideTimer()
+          updateDrop(null, null, null)
           setDragging(nodeId)
         },
         onDragEnd: () => {
+          clearInsideTimer()
+          updateDrop(null, null, null)
           setDragging(null)
-          setDragOver(null)
-          setDropPos(null)
-          setDropSide(null)
         },
       })
 
@@ -838,20 +857,31 @@ window.__ModuleLoader__.load({
           event.dataTransfer.dropEffect = 'move'
           const source = dragSourceOf(event)
           const position = dropPositionOf(event)
-          setDragOver(nodeId)
-          setDropPos(position)
-          setDropSide(position === 'sibling' ? insertionSideFor(source, nodeId) : null)
+          const current = dropRef.current
+          if (position === 'inside') {
+            if (current.target === nodeId && current.pos === 'inside') return
+            if (insideTimer.current !== null && current.target === nodeId) return
+            clearInsideTimer()
+            updateDrop(nodeId, 'sibling', insertionSideFor(source, nodeId))
+            insideTimer.current = setTimeout(() => {
+              insideTimer.current = null
+              if (dropRef.current.target === nodeId) updateDrop(nodeId, 'inside', null)
+            }, 300)
+            return
+          }
+          clearInsideTimer()
+          updateDrop(nodeId, 'sibling', insertionSideFor(source, nodeId))
         },
         onDrop: (event) => {
           event.preventDefault()
           event.stopPropagation()
-          const position = dropPositionOf(event)
           const source = dragSourceOf(event)
-          setDragOver(null)
-          setDropPos(null)
-          setDropSide(null)
+          const current = dropRef.current
+          const mode = current.target === nodeId && current.pos === 'inside' ? 'inside' : 'sibling'
+          clearInsideTimer()
+          updateDrop(null, null, null)
           setDragging(null)
-          if (source) moveNode(source, nodeId, position)
+          if (source) moveNode(source, nodeId, mode)
         },
       })
 
@@ -955,16 +985,14 @@ window.__ModuleLoader__.load({
         onDragOver: (event) => {
           event.preventDefault()
           event.dataTransfer.dropEffect = 'move'
-          setDragOver('__root__')
-          setDropPos('inside')
-          setDropSide(null)
+          clearInsideTimer()
+          updateDrop('__root__', 'inside', null)
         },
         onDrop: (event) => {
           event.preventDefault()
           const source = dragSourceOf(event)
-          setDragOver(null)
-          setDropPos(null)
-          setDropSide(null)
+          clearInsideTimer()
+          updateDrop(null, null, null)
           setDragging(null)
           if (source) moveNode(source, null, 'inside')
         },
@@ -1247,10 +1275,11 @@ window.__ModuleLoader__.load({
           h('div', { key: 'save', className: 'skm-inline', style: { marginTop: '12px' } },
             h('button', {
               type: 'button',
-              className: 'skm-button skm-button-primary',
+              className: 'skm-button',
               disabled: savingSelection,
               onClick: () => { void saveWorkspaceSelection() },
-            }, savingSelection ? t('saving') : t('applyToWorkspace'))),
+            }, savingSelection ? t('saving') : t('applyToWorkspace')),
+            h('span', { className: 'skm-hint' }, t('applyToWorkspaceHint'))),
         )
       }
       const workspaceSection = h('section', { className: 'skm-card' },
@@ -1343,7 +1372,7 @@ window.__ModuleLoader__.load({
             ? h('option', { key: 'empty', value: '' }, t('noWorkspace'))
             : spaces.map(space => h('option', { key: space.id, value: space.id }, space.title || space.path || space.id)))),
         h('button', { type: 'button', className: 'skm-button', onClick: () => { void refreshAll() } }, t('refresh')),
-        h('button', { type: 'button', className: 'skm-button skm-button-primary', onClick: () => setDialog('install') }, t('install')),
+        h('button', { type: 'button', className: 'skm-button', onClick: () => setDialog('install') }, t('install')),
         h('button', { type: 'button', className: 'skm-button', onClick: () => setDialog('new-workspace') }, t('newWorkspace')),
         h('button', { type: 'button', className: 'skm-button', onClick: () => setDialog('new-session'), disabled: selectedId === '' }, t('newSession')))
 
