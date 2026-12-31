@@ -316,6 +316,8 @@ window.__ModuleLoader__.load({
 .skm-workspace-meta { color:var(--dsw-alias-label-secondary); font-size:12px; }
 .skm-count { color:var(--dsw-alias-label-secondary); font-size:12px; }
 .skm-tree { display:flex; flex-direction:column; gap:2px; }
+.skm-tree-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 0 8px; }
+.skm-tree-toolbar .skm-hint { flex:1 1 200px; }
 .skm-tree-node { min-width:0; }
 .skm-tree-row { position:relative; display:flex; align-items:flex-start; gap:6px; padding:4px 6px; border-radius:6px; border:1px solid transparent; }
 .skm-tree-row:hover { background:var(--dsw-alias-bg-hover); }
@@ -609,7 +611,7 @@ window.__ModuleLoader__.load({
     function SkillTree({
       t, tree, skills, onSave, onReset, onError,
       checked, onToggle, selectionDisabled, confirmDelete, deleting, onRequestRemove, onRemove,
-      editable = true, showDelete = true,
+      editable = true, showDelete = true, toolbarActions = null,
       collapsed: collapsedProp, setCollapsed: setCollapsedProp,
     }) {
       const [dragOver, setDragOver] = useState(null)
@@ -981,28 +983,29 @@ window.__ModuleLoader__.load({
       }
 
       return h(React.Fragment, null,
+        editable || toolbarActions !== null ? h('div', { className: 'skm-tree-toolbar' },
+          editable ? h('button', {
+            type: 'button',
+            className: 'skm-button',
+            onClick: (event) => { event.stopPropagation(); openNameDialog('new', null, null) },
+          }, t('newGroup')) : null,
+          editable ? h('button', {
+            type: 'button',
+            className: 'skm-button',
+            onClick: (event) => {
+              event.stopPropagation()
+              setConfirmDialog({
+                kind: 'reset',
+                title: t('resetTree'),
+                description: t('resetTreeConfirm'),
+              })
+            },
+          }, t('resetTree')) : null,
+          toolbarActions) : null,
         h('div', { className: 'skm-tree' },
           editable ? h('div', { className: `skm-tree-row skm-tree-root-drop ${dragOver === '__root__' ? 'drag-over' : ''}`, ...rootDropProps },
             h('span', { className: 'skm-hint' }, t('rootDrop'))) : null,
-          ...rootChildren.map(child => renderNode(child, new Set())),
-          editable ? h('div', { className: 'skm-tree-actions', style: { marginTop: '10px' } },
-            h('button', {
-              type: 'button',
-              className: 'skm-button',
-              onClick: (event) => { event.stopPropagation(); openNameDialog('new', null, null) },
-            }, t('newGroup')),
-            h('button', {
-              type: 'button',
-              className: 'skm-button',
-              onClick: (event) => {
-                event.stopPropagation()
-                setConfirmDialog({
-                  kind: 'reset',
-                  title: t('resetTree'),
-                  description: t('resetTreeConfirm'),
-                })
-              },
-            }, t('resetTree'))) : null),
+          ...rootChildren.map(child => renderNode(child, new Set()))),
         nameDialog !== null && h(Modal, {
           title: nameDialog.mode === 'rename'
             ? t('renameGroup')
@@ -1227,6 +1230,16 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      const selectionSaveAction = h(React.Fragment, null,
+        h('button', {
+          type: 'button',
+          className: 'skm-button',
+          disabled: savingSelection || overview.loading || !workspaceSelectionDirty,
+          onClick: () => { void saveWorkspaceSelection() },
+        }, savingSelection ? t('saving') : t('applyToWorkspace')),
+        h('span', { className: 'skm-hint' }, t('applyToWorkspaceHint')),
+      )
+
       const workspaceSectionChildren = []
       if (overview.loading) {
         workspaceSectionChildren.push(h('div', { key: 'loading', className: 'skm-empty', role: 'status' }, t('loading')))
@@ -1248,8 +1261,10 @@ window.__ModuleLoader__.load({
             total: skills.length,
           })),
           skills.length === 0
-            ? h('div', { key: 'empty', className: 'skm-empty' }, t('empty'))
-            : h(React.Fragment, null,
+            ? h(React.Fragment, { key: 'empty-block' },
+              h('div', { className: 'skm-tree-toolbar' }, selectionSaveAction),
+              h('div', { className: 'skm-empty' }, t('empty')))
+            : h(React.Fragment, { key: 'tree-block' },
               h('p', { key: 'tree-hint', className: 'skm-hint' }, t('treeHint')),
               h(SkillTree, {
                 key: 'tree',
@@ -1268,15 +1283,8 @@ window.__ModuleLoader__.load({
                 onRemove: (name) => { void removeSkill(name) },
                 collapsed: collapsedTree,
                 setCollapsed: setCollapsedTree,
+                toolbarActions: selectionSaveAction,
               })),
-          h('div', { key: 'save', className: 'skm-inline', style: { marginTop: '12px' } },
-            h('button', {
-              type: 'button',
-              className: 'skm-button',
-              disabled: savingSelection || overview.loading || !workspaceSelectionDirty,
-              onClick: () => { void saveWorkspaceSelection() },
-            }, savingSelection ? t('saving') : t('applyToWorkspace')),
-            h('span', { className: 'skm-hint' }, t('applyToWorkspaceHint'))),
         )
       }
       const workspaceSection = h('section', { className: 'skm-card' },
