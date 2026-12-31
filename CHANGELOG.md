@@ -1,5 +1,11 @@
 # @kakoyo/dsh-skill-manager
 
+## 1.0.6
+
+### Patch Changes
+
+- 95abed5: Improve workspace selection saving, remove plugin primary button styling, reuse DSH's folder picker for new workspaces, and move the skill control into the composer toolbar.
+
 ## 1.0.5
 
 ### Patch Changes
