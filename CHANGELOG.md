@@ -1,5 +1,11 @@
 # @kakoyo/dsh-skill-manager
 
+## 1.0.5
+
+### Patch Changes
+
+- c9eee5a: Let group and parent-skill checkboxes control all descendant skills and show a mixed state for partial selections.
+
 ## 1.0.4
 
 ### Patch Changes
