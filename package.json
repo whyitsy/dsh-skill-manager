@@ -1,6 +1,6 @@
 {
   "name": "@kakoyo/dsh-skill-manager",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "type": "module",
   "description": "Inventory, install, and scope DeepSeek Harness skills at runtime.",
   "license": "MIT",
