@@ -657,6 +657,54 @@ window.__ModuleLoader__.load({
         void onSave({ groups, placements, orders })
       }
 
+      const checkedSet = useMemo(() => new Set(checked), [checked])
+
+      const selectionFor = (node) => {
+        const names = []
+        const seen = new Set()
+        const visit = (current) => {
+          if (seen.has(current.id)) return
+          seen.add(current.id)
+          if (current.kind === 'skill') names.push(current.skill.name)
+          for (const child of children.get(current.id) ?? []) visit(child)
+        }
+        visit(node)
+        const selected = names.filter(name => checkedSet.has(name))
+        return {
+          names,
+          allSelected: names.length > 0 && selected.length === names.length,
+          partial: selected.length > 0 && selected.length < names.length,
+        }
+      }
+
+      const toggleSelection = (selection) => {
+        for (const name of selection.names) {
+          const selected = checkedSet.has(name)
+          if (selection.allSelected) {
+            if (selected) onToggle(name)
+          } else if (!selected) {
+            onToggle(name)
+          }
+        }
+      }
+
+      const selectionCheckbox = (node, label) => {
+        const selection = selectionFor(node)
+        return h('input', {
+          type: 'checkbox',
+          className: 'skm-checkbox',
+          checked: selection.allSelected,
+          disabled: selectionDisabled || selection.names.length === 0,
+          'aria-label': label,
+          ref: (element) => { if (element !== null) element.indeterminate = selection.partial },
+          onClick: (event) => event.stopPropagation(),
+          onChange: (event) => {
+            event.stopPropagation()
+            toggleSelection(selection)
+          },
+        })
+      }
+
       const toggleCollapsed = (id) => {
         setCollapsed((previous) => {
           const next = new Set(previous)
@@ -845,6 +893,7 @@ window.__ModuleLoader__.load({
           const isCollapsed = collapsed.has(group.id)
           return h('div', { key: node.id, className: 'skm-tree-node' },
             h('div', { className: rowClass, ...(editable ? dropTargetProps(node.id) : {}) },
+              selectionCheckbox(node, groupDisplayName(t, group)),
               editable ? h('span', { className: 'skm-drag-handle', title: 'Drag', 'aria-hidden': true, ...dragSourceProps(node.id) }, '⋮⋮') : null,
               h('button', {
                 type: 'button',
@@ -885,15 +934,7 @@ window.__ModuleLoader__.load({
             className: rowClass,
             ...(editable ? dropTargetProps(node.id) : {}),
           },
-          h('input', {
-            type: 'checkbox',
-            className: 'skm-checkbox',
-            checked: checked.includes(skill.name),
-            disabled: selectionDisabled,
-            'aria-label': skill.name,
-            onClick: (event) => event.stopPropagation(),
-            onChange: (event) => { event.stopPropagation(); onToggle(skill.name) },
-          }),
+          selectionCheckbox(node, skill.name),
           editable ? h('span', { className: 'skm-drag-handle', title: 'Drag', 'aria-hidden': true, ...dragSourceProps(node.id) }, '⋮⋮') : null,
           kids.length > 0 ? h('button', {
             type: 'button',
