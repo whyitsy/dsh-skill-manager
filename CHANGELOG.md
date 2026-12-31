@@ -1,5 +1,11 @@
 # @kakoyo/dsh-skill-manager
 
+## 1.0.7
+
+### Patch Changes
+
+- d06bd1a: Move the new-group, restore-grouping, and save-changes controls above the skill tree.
+
 ## 1.0.6
 
 ### Patch Changes
