@@ -64,7 +64,7 @@ test('client module registers its slots without touching browser APIs until appl
   assert.deepEqual(registrations.map(row => row.options.name), [
     'main',
     'sidebar.panellist',
-    'conversation.composer.dock',
+    'conversation.input.left',
   ])
   assert.equal(registrations[0].options.key, 'skill-manager')
   assert.equal(registrations[1].options.id, 'skill-manager')

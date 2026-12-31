@@ -38,8 +38,9 @@ window.__ModuleLoader__.load({
       workspaceDefaults: 'Workspace default injection',
       modeAll: 'Inject all available skills',
       modeSelected: 'Inject only selected skills',
-      applyToWorkspace: 'Save workspace default',
-      applyToWorkspaceHint: 'Saves this selection as the workspace default; new sessions inherit it.',
+      applyToWorkspace: 'Save changes',
+      applyToWorkspaceHint: 'Saves the current injection selection; grouping and hierarchy changes save automatically.',
+      changeFolder: 'Change folder',
       otherLibrary: 'Other managed skills',
       readOnly: 'Read-only source',
       managed: 'Managed',
@@ -83,7 +84,7 @@ window.__ModuleLoader__.load({
       installedNotice: 'Installed {names}',
       selectWorkspace: 'Select a workspace',
       newWorkspaceTitle: 'New workspace',
-      newWorkspaceDesc: 'Choose a directory and the skills new sessions in this workspace should inject by default.',
+      newWorkspaceDesc: 'Choose the skills new sessions in this workspace should inject by default.',
       workspacePath: 'Directory',
       create: 'Create',
       creating: 'Creating…',
@@ -98,7 +99,6 @@ window.__ModuleLoader__.load({
       workspaceSummarySelected: '{count} selected',
       sessionCreated: 'New session opened',
       deleteError: 'Could not remove skill: {message}',
-      noSkillsLoaded: 'Load skills for the chosen directory to configure injection.',
       pill: 'Skills',
       pillTitle: 'Skills injected in this session',
       sessionSettingsTitle: 'Select injected skills',
@@ -165,8 +165,9 @@ window.__ModuleLoader__.load({
       workspaceDefaults: '工作区默认注入',
       modeAll: '注入所有可用技能',
       modeSelected: '仅注入所选技能',
-      applyToWorkspace: '保存工作区默认',
-      applyToWorkspaceHint: '保存后作为工作区默认，新建会话会继承此选择。',
+      applyToWorkspace: '保存变动',
+      applyToWorkspaceHint: '保存当前注入选择；分组和层级修改会自动保存。',
+      changeFolder: '更换文件夹',
       otherLibrary: '其他托管技能',
       readOnly: '只读来源',
       managed: '托管',
@@ -210,7 +211,7 @@ window.__ModuleLoader__.load({
       installedNotice: '已安装：{names}',
       selectWorkspace: '请选择工作区',
       newWorkspaceTitle: '新建工作区',
-      newWorkspaceDesc: '选择一个目录，并设置该工作区新会话默认注入的技能。',
+      newWorkspaceDesc: '选择该工作区新会话默认注入的技能。',
       workspacePath: '目录',
       create: '创建',
       creating: '正在创建…',
@@ -225,7 +226,6 @@ window.__ModuleLoader__.load({
       workspaceSummarySelected: '已选 {count} 个',
       sessionCreated: '已打开新会话',
       deleteError: '删除技能失败：{message}',
-      noSkillsLoaded: '先为所选目录加载可用技能，再配置注入。',
       pill: '技能',
       pillTitle: '本会话注入的技能',
       sessionSettingsTitle: '选择注入的技能',
@@ -281,13 +281,10 @@ window.__ModuleLoader__.load({
 .skm-row-title { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-weight:600; }
 .skm-desc { margin:2px 0 0; color:var(--dsw-alias-label-secondary); font-size:12px; }
 .skm-badge { display:inline-flex; align-items:center; padding:1px 7px; border-radius:999px; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-secondary); font-size:11px; font-weight:500; white-space:nowrap; }
-.skm-badge-managed { color:var(--dsw-alias-brand-primary); border-color:color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1)); }
 .skm-badge-readonly { opacity:.75; }
 .skm-button { height:32px; padding:0 12px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; cursor:pointer; white-space:nowrap; }
 .skm-button:hover:not(:disabled) { background:var(--dsw-alias-bg-hover); }
 .skm-button:disabled { opacity:.5; cursor:default; }
-.skm-button-primary { border-color:transparent; background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-label-on-brand); }
-.skm-button-primary:hover:not(:disabled) { background:var(--dsw-alias-brand-primary-hover); }
 .skm-button-danger { color:var(--dsw-alias-state-error-primary); border-color:color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, var(--dsw-alias-border-l1)); }
 .skm-button:focus-visible, .skm-input:focus-visible, .skm-select:focus-visible, .skm-checkbox:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
 .skm-input, .skm-select { height:32px; box-sizing:border-box; padding:0 10px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; }
@@ -428,7 +425,7 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', className: 'skm-button', onClick: onClose }, t('cancel')),
         h('button', {
           type: 'button',
-          className: 'skm-button skm-button-primary',
+          className: 'skm-button',
           disabled: loading || listing === null,
           onClick: () => { if (listing !== null) onPick(listing.path) },
         }, t('chooseCurrent')))
@@ -1016,7 +1013,7 @@ window.__ModuleLoader__.load({
           onClose: () => setNameDialog(null),
           footer: h(React.Fragment, null,
             h('button', { type: 'button', className: 'skm-button', onClick: () => setNameDialog(null) }, t('cancel')),
-            h('button', { type: 'button', className: 'skm-button skm-button-primary', onClick: submitNameDialog }, t('save'))),
+            h('button', { type: 'button', className: 'skm-button', onClick: submitNameDialog }, t('save'))),
         }, h('input', {
           className: 'skm-input',
           value: nameDialog.value,
@@ -1043,6 +1040,12 @@ window.__ModuleLoader__.load({
 
     function toggleIn(list, name) {
       return list.includes(name) ? list.filter(item => item !== name) : [...list, name]
+    }
+
+    function sameSkillSelection(left, right) {
+      if (left.length !== right.length) return false
+      const selected = new Set(left)
+      return right.every(name => selected.has(name))
     }
 
     function summarizeSelection(t, selection, skills) {
@@ -1097,7 +1100,7 @@ window.__ModuleLoader__.load({
     }
 
     function SkillsPanel(props) {
-      const { t, onBack, workspaces, sessions, uiWorkspace } = props
+      const { t, onBack, workspaces, sessions, uiWorkspace, renderFactorySlot } = props
       const [spaces, setSpaces] = useState([])
       const [selectedId, setSelectedId] = useState('')
       const [spaceError, setSpaceError] = useState(null)
@@ -1145,7 +1148,7 @@ window.__ModuleLoader__.load({
       }, [overview.data])
 
       const saveWorkspaceSelection = useCallback(async () => {
-        if (!overview.data || selectedId === '') return
+        if (!overview.data || selectedId === '' || savingSelection) return
         setSavingSelection(true)
         try {
           const available = (overview.data.skills ?? []).map(skill => skill.name)
@@ -1160,7 +1163,7 @@ window.__ModuleLoader__.load({
         } finally {
           setSavingSelection(false)
         }
-      }, [overview, editorMode, editorChecked, selectedId, loadWorkspaces])
+      }, [overview, editorMode, editorChecked, selectedId, loadWorkspaces, savingSelection])
 
       const removeSkill = useCallback(async (name) => {
         if (!overview.data) return
@@ -1184,6 +1187,15 @@ window.__ModuleLoader__.load({
       const effectiveTree = useMemo(() => materializeTree(treeSource, skills), [treeSource, skills])
       const allNames = skills.map(skill => skill.name)
       const checkedSet = new Set(editorChecked)
+      const availableNames = new Set(allNames)
+      const savedWorkspaceSelection = overview.data?.workspaceSelection ?? null
+      const savedSelectionMode = savedWorkspaceSelection === null ? 'all' : 'selected'
+      const savedSelectedNames = (savedWorkspaceSelection?.skills ?? []).filter(name => availableNames.has(name))
+      const currentSelectedNames = editorChecked.filter(name => availableNames.has(name))
+      const workspaceSelectionDirty = overview.data !== null && (
+        editorMode !== savedSelectionMode
+        || (editorMode === 'selected' && !sameSkillSelection(currentSelectedNames, savedSelectedNames))
+      )
       const library = overview.data?.library ?? []
       const otherLibrary = library.filter(entry => !skills.some(skill => skill.name === entry.name))
 
@@ -1261,7 +1273,7 @@ window.__ModuleLoader__.load({
             h('button', {
               type: 'button',
               className: 'skm-button',
-              disabled: savingSelection,
+              disabled: savingSelection || overview.loading || !workspaceSelectionDirty,
               onClick: () => { void saveWorkspaceSelection() },
             }, savingSelection ? t('saving') : t('applyToWorkspace')),
             h('span', { className: 'skm-hint' }, t('applyToWorkspaceHint'))),
@@ -1321,6 +1333,7 @@ window.__ModuleLoader__.load({
           key: 'new-workspace-dialog',
           t,
           uiWorkspace,
+          renderFactorySlot,
           workspaces,
           onClose: () => setDialog(null),
           onDone: async (workspaceId) => {
@@ -1446,7 +1459,7 @@ window.__ModuleLoader__.load({
         footer: h(React.Fragment, null,
           h('button', { type: 'button', className: 'skm-button', onClick: onClose }, t('cancel')),
           h('button', { type: 'button', className: 'skm-button', disabled: busy !== null, onClick: () => { void inspect() } }, busy === 'inspect' ? t('inspecting') : t('inspect')),
-          h('button', { type: 'button', className: 'skm-button skm-button-primary', disabled: busy !== null, onClick: () => { void install() } }, busy === 'install' ? t('installing') : t('installAction'))),
+          h('button', { type: 'button', className: 'skm-button', disabled: busy !== null, onClick: () => { void install() } }, busy === 'install' ? t('installing') : t('installAction'))),
       },
       error ? h('div', { className: 'skm-banner skm-banner-error', role: 'alert', style: { marginBottom: '12px' } }, error) : null,
       h('div', { className: 'skm-field' },
@@ -1556,15 +1569,14 @@ window.__ModuleLoader__.load({
       }))
     }
 
-    function NewWorkspaceDialog({ t, uiWorkspace, workspaces, onClose, onDone }) {
+    function NewWorkspaceDialog({ t, uiWorkspace, workspaces, renderFactorySlot, onClose, onDone }) {
+      const [step, setStep] = useState('pick')
       const [path, setPath] = useState('')
       const [skills, setSkills] = useState([])
       const [checked, setChecked] = useState([])
       const [loadingSkills, setLoadingSkills] = useState(false)
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState(null)
-      const [loadedPath, setLoadedPath] = useState('')
-      const [browseOpen, setBrowseOpen] = useState(false)
       const [treeData, setTreeData] = useState(null)
 
       const loadSkills = useCallback(async (targetPath) => {
@@ -1577,7 +1589,6 @@ window.__ModuleLoader__.load({
           setSkills(data.skills ?? [])
           setTreeData(data.tree ?? { custom: false, groups: [], placements: {} })
           setChecked((data.skills ?? []).map(skill => skill.name))
-          setLoadedPath(trimmed)
         } catch (reason) {
           setError(reason.message)
           setSkills([])
@@ -1591,9 +1602,17 @@ window.__ModuleLoader__.load({
         [treeData, skills],
       )
 
-      const chooseDirectory = useCallback(() => {
-        setBrowseOpen(true)
-      }, [])
+      const listDirectory = useCallback(
+        (targetPath, signal) => uiWorkspace.listDirectory(targetPath, signal),
+        [uiWorkspace],
+      )
+
+      const createDirectory = useMemo(
+        () => typeof uiWorkspace?.createDirectory === 'function'
+          ? (parent, name) => uiWorkspace.createDirectory(parent, name)
+          : undefined,
+        [uiWorkspace],
+      )
 
       const create = useCallback(async () => {
         if (path.trim() === '') { setError(t('workspacePath')); return }
@@ -1619,13 +1638,28 @@ window.__ModuleLoader__.load({
         }
       }, [path, skills, checked, workspaces, uiWorkspace, onDone, t])
 
+      if (step === 'pick') {
+        return renderFactorySlot('directory.browser.dialog', {
+          open: true,
+          busy: false,
+          listDirectory,
+          ...(createDirectory === undefined ? {} : { createDirectory }),
+          onOpen: (picked) => {
+            setPath(picked)
+            setStep('skills')
+            void loadSkills(picked)
+          },
+          onClose,
+        })
+      }
+
       return h(Modal, {
         title: t('newWorkspaceTitle'),
         description: t('newWorkspaceDesc'),
         onClose,
         footer: h(React.Fragment, null,
           h('button', { type: 'button', className: 'skm-button', onClick: onClose }, t('cancel')),
-          h('button', { type: 'button', className: 'skm-button skm-button-primary', disabled: busy || loadingSkills, onClick: () => { void create() } }, busy ? t('creating') : t('create'))),
+          h('button', { type: 'button', className: 'skm-button', disabled: busy || loadingSkills, onClick: () => { void create() } }, busy ? t('creating') : t('create'))),
       },
       error ? h('div', { className: 'skm-banner skm-banner-error', role: 'alert', style: { marginBottom: '12px' } }, error) : null,
       h('div', { className: 'skm-field' },
@@ -1636,33 +1670,25 @@ window.__ModuleLoader__.load({
             className: 'skm-input',
             style: { flex: 1, minWidth: '220px' },
             value: path,
-            placeholder: '/path/to/workspace',
-            onChange: (event) => { setPath(event.target.value) },
+            readOnly: true,
           }),
-          typeof uiWorkspace?.listDirectory === 'function' && h('button', { type: 'button', className: 'skm-button', onClick: chooseDirectory }, t('browse')),
-          h('button', { type: 'button', className: 'skm-button', disabled: loadingSkills || path.trim() === '', onClick: () => { void loadSkills(path) } }, loadingSkills ? t('loading') : t('refresh')))),
+          h('button', { type: 'button', className: 'skm-button', disabled: busy || loadingSkills, onClick: () => setStep('pick') }, t('changeFolder')))),
       h('div', { className: 'skm-field' },
         h('label', null, t('workspaceSkills')),
-        loadedPath === '' ? h('div', { className: 'skm-empty' }, t('noSkillsLoaded')) : h(SkillTree, {
-          t,
-          tree: effectiveTree,
-          skills,
-          checked,
-          onToggle: (name) => setChecked(previous => toggleIn(previous, name)),
-          editable: false,
-          showDelete: false,
-        })),
-      browseOpen && h(DirectoryBrowser, {
-        t,
-        uiWorkspace,
-        initialPath: path,
-        onClose: () => setBrowseOpen(false),
-        onPick: (picked) => {
-          setPath(picked)
-          setBrowseOpen(false)
-          void loadSkills(picked)
-        },
-      }))
+        loadingSkills
+          ? h('div', { className: 'skm-empty', role: 'status' }, t('loading'))
+          : skills.length === 0
+            ? h('div', { className: 'skm-empty' }, t('empty'))
+            : h(SkillTree, {
+              t,
+              tree: effectiveTree,
+              skills,
+              checked,
+              onToggle: (name) => setChecked(previous => toggleIn(previous, name)),
+              editable: false,
+              showDelete: false,
+            })),
+      )
     }
 
     function NewSessionDialog({ t, sessions, uiWorkspace, workspace, onClose, onDone }) {
@@ -1725,7 +1751,7 @@ window.__ModuleLoader__.load({
         onClose,
         footer: h(React.Fragment, null,
           h('button', { type: 'button', className: 'skm-button', onClick: onClose }, t('cancel')),
-          h('button', { type: 'button', className: 'skm-button skm-button-primary', disabled: busy || loading || !workspace, onClick: () => { void create() } }, busy ? t('creating') : t('create'))),
+          h('button', { type: 'button', className: 'skm-button', disabled: busy || loading || !workspace, onClick: () => { void create() } }, busy ? t('creating') : t('create'))),
       },
       error ? h('div', { className: 'skm-banner skm-banner-error', role: 'alert', style: { marginBottom: '12px' } }, error) : null,
       loading ? h('div', { className: 'skm-empty' }, t('loading')) : h(React.Fragment, null,
@@ -1856,7 +1882,7 @@ window.__ModuleLoader__.load({
           onClose: () => setOpen(false),
           footer: h(React.Fragment, null,
             h('button', { type: 'button', className: 'skm-button', onClick: () => setOpen(false) }, t('cancel')),
-            h('button', { type: 'button', className: 'skm-button skm-button-primary', disabled: busy, onClick: () => { void save() } }, busy ? t('saving') : t('save'))),
+            h('button', { type: 'button', className: 'skm-button', disabled: busy, onClick: () => { void save() } }, busy ? t('saving') : t('save'))),
         },
         dialogError ? h('div', { className: 'skm-banner skm-banner-error', role: 'alert', style: { marginBottom: '12px' } }, dialogError) : null,
         error ? h('div', { className: 'skm-banner skm-banner-error', role: 'alert', style: { marginBottom: '12px' } }, t('error', { message: error.message })) : null,
@@ -1944,8 +1970,8 @@ window.__ModuleLoader__.load({
           label: () => t('panel'),
         }, SkillIcon))
 
-        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
-          name: 'conversation.composer.dock',
+        ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+          name: 'conversation.input.left',
           id: 'skill-injection',
           order: 50,
           locale: NS,
