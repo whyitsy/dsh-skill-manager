@@ -296,7 +296,7 @@ window.__ModuleLoader__.load({
 .skm-check-row input { margin-top:4px; }
 .skm-modal-overlay { position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
 .skm-modal-overlay-top { z-index:10001; }
-.skm-modal { width:min(720px,100%); max-height:min(86vh,860px); display:flex; flex-direction:column; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-overlay); backdrop-filter:blur(18px); color:var(--dsw-alias-label-primary); box-shadow:0 16px 48px rgba(0,0,0,.28); }
+.skm-modal { width:min(720px,100%); max-height:min(86vh,860px); display:flex; flex-direction:column; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-overlay); backdrop-filter:blur(18px); color:var(--dsw-alias-label-primary); font-size:14px; line-height:1.5; box-shadow:0 16px 48px rgba(0,0,0,.28); }
 .skm-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px 8px; }
 .skm-modal-head h2 { margin:0; font-size:17px; }
 .skm-modal-desc { margin:0; padding:0 18px 10px; color:var(--dsw-alias-label-secondary); font-size:13px; }
@@ -599,6 +599,14 @@ window.__ModuleLoader__.load({
       return null
     }
 
+    function defaultCollapsedNodeIds(tree) {
+      const ids = new Set()
+      for (const [key, children] of Object.entries(tree?.orders ?? {})) {
+        if (key !== 'root' && Array.isArray(children) && children.length > 0) ids.add(key)
+      }
+      return ids
+    }
+
     function invocationBadges(t, invocation) {
       if (!invocation) return []
       const badges = []
@@ -617,7 +625,7 @@ window.__ModuleLoader__.load({
       const [dragOver, setDragOver] = useState(null)
       const [dropPos, setDropPos] = useState(null)
       const [dragging, setDragging] = useState(null)
-      const [localCollapsed, setLocalCollapsed] = useState(() => new Set())
+      const [localCollapsed, setLocalCollapsed] = useState(() => defaultCollapsedNodeIds(tree))
       const [nameDialog, setNameDialog] = useState(null)
       const [confirmDialog, setConfirmDialog] = useState(null)
       const collapsed = collapsedProp ?? localCollapsed
@@ -1115,7 +1123,7 @@ window.__ModuleLoader__.load({
       const [confirmDelete, setConfirmDelete] = useState(null)
       const [deleting, setDeleting] = useState(false)
       const [treeState, setTreeState] = useState(null)
-      const [collapsedTree, setCollapsedTree] = useState(() => new Set())
+      const [collapsedTree, setCollapsedTree] = useState(null)
 
       const loadWorkspaces = useCallback(async () => {
         try {
@@ -1188,6 +1196,14 @@ window.__ModuleLoader__.load({
       const skills = overview.data?.skills ?? []
       const treeSource = treeState ?? overview.data?.tree ?? { custom: false, groups: [], placements: {} }
       const effectiveTree = useMemo(() => materializeTree(treeSource, skills), [treeSource, skills])
+      const defaultCollapsedTree = useMemo(() => defaultCollapsedNodeIds(effectiveTree), [effectiveTree])
+      const collapsedTreeState = collapsedTree ?? defaultCollapsedTree
+      const updateCollapsedTree = useCallback((updater) => {
+        setCollapsedTree(previous => {
+          const current = previous ?? defaultCollapsedTree
+          return typeof updater === 'function' ? updater(current) : updater
+        })
+      }, [defaultCollapsedTree])
       const allNames = skills.map(skill => skill.name)
       const checkedSet = new Set(editorChecked)
       const availableNames = new Set(allNames)
@@ -1281,8 +1297,8 @@ window.__ModuleLoader__.load({
                 deleting,
                 onRequestRemove: (name) => setConfirmDelete(name),
                 onRemove: (name) => { void removeSkill(name) },
-                collapsed: collapsedTree,
-                setCollapsed: setCollapsedTree,
+                collapsed: collapsedTreeState,
+                setCollapsed: updateCollapsedTree,
                 toolbarActions: selectionSaveAction,
               })),
         )
